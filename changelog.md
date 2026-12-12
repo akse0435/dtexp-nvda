@@ -1,3 +1,6 @@
+V1.1.1 (12/12/2026):
+The pause settings are now spin boxes instead of sliders, so you can enter a value in milliseconds.
+
 V1.1 (10/31/2026):
 You can now download DECtalk Express firmware for upgrading rather than use local files stored on your computer.
 The progress bar for each firmware file sent to the unit is now updated for each percent change.

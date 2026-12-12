@@ -22,7 +22,7 @@ The following settings can be changed in the voice settings dialog:
 - **Rate**: 0 % is 75 and 100 % is 650 words per minute.
 - **Pitch**: average pitch; 0 % is 50 Hz and 100 % is 350 Hz.
 - **Inflection**: pitch range; 0 % is 0 and 100 % is 250 % of normal.
-- **Sentence pause** and **Comma pause**: milliseconds added to the normal pause (470 ms after a period and 95 ms after a comma on the DECtalk Express).
+- **Sentence pause** and **Comma pause**: milliseconds added to the normal pause, typed in a spin box (470 ms after a period and 95 ms after a comma on the DECtalk Express).
 - **Split mixed-case words**: "DECTalk" is spoken as "DEC Talk".
 - **Allow inline DECtalk commands in spoken text**: DECtalk's own inline commands are passed to the unit. Unpaired square brackets are always removed.
 

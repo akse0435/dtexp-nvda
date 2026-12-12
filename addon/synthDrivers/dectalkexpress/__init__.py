@@ -32,7 +32,7 @@ except ImportError:
 		RateCommand,
 	)
 
-from . import _conf, _params, _serialio, _text, _voicestore
+from . import _conf, _gui, _params, _serialio, _text, _voicestore
 
 #: Resend the full voice state at least this often (s), in case the unit was power cycled.
 RESYNC_INTERVAL = 30.0
@@ -65,7 +65,7 @@ class SynthDriver(BaseSynthDriver):
 			normalStep=20, largeStep=100,
 		),
 		BooleanDriverSetting(
-			"splitMultiCase", "Split mixed-case words (DECTalk -> DEC Talk)",
+			"splitMultiCase", "Split mixed-case words",
 			defaultVal=True,
 		),
 		BooleanDriverSetting(
@@ -107,6 +107,7 @@ class SynthDriver(BaseSynthDriver):
 			# NVDA then reports that the synthesizer could not be loaded.
 			log.error("DECtalk Express: %s: %s" % (port, e))
 			raise RuntimeError("DECtalk Express not available on %s: %s" % (port, e))
+		_gui.install()
 		super(SynthDriver, self).__init__()
 		log.info("DECtalk Express: using %s" % port)
 
