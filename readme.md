@@ -55,6 +55,10 @@ Here you can create custom voices from a base voice, which gives you access to s
 
 When the synthesizer is loaded, the add-on sends Ctrl+C and waits for the unit's answer. If the unit is off, not connected, or on another port, NVDA reports that the synthesizer could not be loaded and keeps the current one. The cable must carry data in both directions; the unit's answers are also what NVDA needs for say all.
 
+## Updates
+
+As NVDA starts, the add-on checks whether a newer version has been released on GitHub, and if so, asks whether you want to update. If you answer Yes, the new version is downloaded and installed, the downloaded file is deleted, and NVDA offers to restart so the new version is used. You can also check at any time with the **Check for updates** button in the DECtalk Express category of NVDA's settings.
+
 ## Notes
 
 - There is no volume setting yet; use the volume control on the unit.

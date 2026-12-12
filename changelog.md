@@ -1,3 +1,6 @@
+V1.1.2 (12/12/2026):
+The add-on now automatically checks for new updates when NVDA is started, and it can also be done manually from settings.
+
 V1.1.1 (12/12/2026):
 The pause settings are now spin boxes instead of sliders, so you can enter a value in milliseconds.
 

@@ -1,8 +1,9 @@
 # DECtalk Express Configuration Utility (NVDA menu -> Tools), with a General
 # tab (firmware and battery status, firmware upgrade) and a Voice Manager tab,
-# plus the DECtalk Express settings panel (COM port). The voice manager is
-# modelled on the DECtalk Software add-on's, with its own names, config
-# section and synth id.
+# plus the DECtalk Express settings panel (COM port, update check). The voice
+# manager is modelled on the DECtalk Software add-on's, with its own names,
+# config section and synth id. As NVDA starts, it also checks for a new
+# version of the add-on.
 
 import threading
 
@@ -19,9 +20,9 @@ except ImportError:
 	NVDASettingsDialog = SettingsPanel = None
 
 try:
-	from synthDrivers.dectalkexpress import _conf, _download, _flash, _params, _serialio, _voicestore
+	from synthDrivers.dectalkexpress import _conf, _download, _flash, _params, _serialio, _update, _voicestore
 except Exception:
-	_conf = _download = _flash = _params = _serialio = _voicestore = None
+	_conf = _download = _flash = _params = _serialio = _update = _voicestore = None
 	log.exception("DECtalk Express configuration utility: driver package unavailable")
 
 SYNTH_NAME = "dectalkexpress"
@@ -91,6 +92,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			"DECtalk Express firmware, battery and custom voices",
 		)
 		gui.mainFrame.sysTrayIcon.Bind(wx.EVT_MENU, self._onOpen, self._menuItem)
+		_update.checkAtStartup()
 
 	def terminate(self):
 		if _voicestore is None:
@@ -888,7 +890,7 @@ class VoiceEditorDialog(wx.Dialog):
 		self.EndModal(wx.ID_OK)
 
 
-# -- settings panel: COM port --
+# -- settings panel: COM port and update check --
 
 def _portLabel(port, desc):
 	if not desc:
@@ -914,6 +916,8 @@ if SettingsPanel is not None:
 			self.findButton.Bind(wx.EVT_BUTTON, self.onFind)
 			self.testButton.Bind(wx.EVT_BUTTON, self.onTest)
 			self.refreshButton.Bind(wx.EVT_BUTTON, self.onRefresh)
+			self.updateButton = helper.addItem(wx.Button(self, label="Check for &updates..."))
+			self.updateButton.Bind(wx.EVT_BUTTON, lambda evt: _update.check())
 
 		def _fillPorts(self, select):
 			self._ports = list(_conf.listPorts())
