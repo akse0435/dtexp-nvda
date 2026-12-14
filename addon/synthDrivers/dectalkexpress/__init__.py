@@ -274,10 +274,12 @@ class SynthDriver(BaseSynthDriver):
 			parts.append("[:pp %d :cp %d]" % (self._periodPause, self._commaPause))
 			self._pausesSent = True
 		# [:nX] loads the built-in definition; send only what differs from it.
+		# Val holds whatever was saved in it, so a voice based on Val sends everything.
 		defaults = _params.VOICE_DEFAULTS[base]
+		every = base == "val" and self._customVoice() is not None
 		dv = " ".join(
 			"%s %d" % (code, params[code]) for code in _params.PARAM_CODES
-			if params[code] != defaults[code]
+			if every or params[code] != defaults[code]
 		)
 		if dv:
 			parts.append("[:dv %s]" % dv)

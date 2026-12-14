@@ -1,3 +1,6 @@
+V1.1.3 (12/14/2026):
+The Val voice should now work properly.
+
 V1.1.2 (12/12/2026):
 The add-on now automatically checks for new updates when NVDA is started, and it can also be done manually from settings.
 

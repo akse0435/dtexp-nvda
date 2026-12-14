@@ -42,8 +42,24 @@ def _cleanParams(params, base):
 	return cleaned
 
 
+def _cleanFt(value):
+	"""A file's spectral tilt (DECtalk Software only), kept for export; or None."""
+	try:
+		value = int(value)
+	except (TypeError, ValueError):
+		return None
+	return value if 0 <= value <= 100 else None
+
+
+def _record(base, params, ft=None):
+	rec = {"base": base, "params": params}
+	if ft is not None:
+		rec["ft"] = ft
+	return rec
+
+
 def load():
-	"""All custom voices: {name: {"base": id, "params": {...}}}."""
+	"""All custom voices: {name: {"base": id, "params": {...}[, "ft": n]}}."""
 	try:
 		data = json.loads(config.conf[_conf.SECTION]["customVoices"])
 	except Exception:
@@ -53,7 +69,7 @@ def load():
 		for name, rec in data.items():
 			if isinstance(rec, dict):
 				base = _cleanBase(rec.get("base"))
-				voices[str(name)] = {"base": base, "params": _cleanParams(rec.get("params"), base)}
+				voices[str(name)] = _record(base, _cleanParams(rec.get("params"), base), _cleanFt(rec.get("ft")))
 	return voices
 
 
@@ -65,15 +81,18 @@ def _save(voices):
 	config.conf[_conf.SECTION]["customVoices"] = json.dumps(voices, sort_keys=True)
 
 
-def create(name, base, params):
-	"""Save a custom voice, replacing any voice with the same name."""
+def create(name, base, params, previous=None):
+	"""Save a custom voice, replacing any voice with the same name (or `previous`)."""
 	name = (name or "").strip()
 	if not name:
 		raise VoiceStoreError("the voice needs a name")
 	if base not in _params.VOICES:
 		raise VoiceStoreError("unknown base voice %r" % base)
 	voices = load()
-	voices[name] = {"base": base, "params": _cleanParams(params, base)}
+	# An edit keeps an imported ft unless the base voice changes.
+	old = voices.get(previous) or voices.get(name)
+	ft = old.get("ft") if old and old["base"] == base else None
+	voices[name] = _record(base, _cleanParams(params, base), ft)
 	_save(voices)
 	return name
 
@@ -91,7 +110,8 @@ def exportDtv(name, path):
 		raise VoiceStoreError("no custom voice named %r" % name)
 	params = dict(rec["params"])
 	# Required by the DECtalk Software add-on's importer.
-	params.setdefault("ft", _params.SOFTWARE_FT[rec["base"]])
+	# Required by the DECtalk Software add-on's importer.
+	params["ft"] = rec.get("ft", _params.SOFTWARE_FT[rec["base"]])
 	doc = {
 		"format": DTV_FORMAT,
 		"version": DTV_VERSION,
@@ -106,7 +126,7 @@ def exportDtv(name, path):
 def importDtv(path):
 	"""Import a .dtv file; returns the (possibly deduplicated) voice name."""
 	try:
-		with open(path, "r", encoding="utf-8") as f:
+		with open(path, "r", encoding="utf-8-sig") as f:
 			doc = json.load(f)
 	except (OSError, ValueError) as e:
 		raise VoiceStoreError("could not read voice file: %s" % e)
@@ -120,13 +140,15 @@ def importDtv(path):
 		raise VoiceStoreError("this voice file needs a newer version of the add-on")
 	name = str(doc.get("name", "")).strip() or "Imported voice"
 	base = _cleanBase(doc.get("base"))
-	params = _cleanParams(doc.get("params"), base)
+	rawParams = doc.get("params")
+	params = _cleanParams(rawParams, base)
+	ft = _cleanFt(rawParams.get("ft")) if isinstance(rawParams, dict) else None
 	voices = load()
 	unique = name
 	counter = 2
 	while unique in voices:
 		unique = "%s (%d)" % (name, counter)
 		counter += 1
-	voices[unique] = {"base": base, "params": params}
+	voices[unique] = _record(base, params, ft)
 	_save(voices)
 	return unique

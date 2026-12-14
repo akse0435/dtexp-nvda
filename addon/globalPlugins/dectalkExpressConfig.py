@@ -880,7 +880,7 @@ class VoiceEditorDialog(wx.Dialog):
 				return
 		try:
 			# Renaming: drop the old record after saving the new one.
-			_voicestore.create(name, self._currentBase(), self._currentParams())
+			_voicestore.create(name, self._currentBase(), self._currentParams(), self.existing)
 			if self.existing and self.existing != name:
 				_voicestore.delete(self.existing)
 		except _voicestore.VoiceStoreError as e:
