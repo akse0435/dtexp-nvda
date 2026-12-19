@@ -65,21 +65,16 @@ def balanceBrackets(text):
 	return "".join(out)
 
 
-def splitMultiCase(text):
-	"""Split mixed-case words ("DECTalk" -> "DEC Talk"), outside brackets."""
-	out = []
-	depth = 0
-	n = len(text)
-	for i, c in enumerate(text):
-		if c == "[":
-			depth += 1
-		elif c == "]" and depth > 0:
-			depth -= 1
-		if i > 0 and depth == 0:
-			prev = text[i - 1]
-			if (prev.islower() and c.isupper()) or (
-				prev.isupper() and c.isupper() and i + 1 < n and text[i + 1].islower()
-			):
-				out.append(" ")
-		out.append(c)
-	return "".join(out)
+_GROUP_RE = re.compile(r"\[[^\[\]]*\]")
+_PARAMS_RE = re.compile(r":\s*d(?:v|ef)[^:\[\]]*", re.IGNORECASE)
+_SPLIT_PARAM_RE = re.compile(r"(?<!\w)(?:([bf]) +([45])|(g) +([1-5]))(?= +[-+]?\d)", re.IGNORECASE)
+
+
+def joinParams(text):
+	def join(m):
+		return "".join(g for g in m.groups() if g)
+
+	def params(m):
+		return _SPLIT_PARAM_RE.sub(join, m.group())
+
+	return _GROUP_RE.sub(lambda m: _PARAMS_RE.sub(params, m.group()), text)

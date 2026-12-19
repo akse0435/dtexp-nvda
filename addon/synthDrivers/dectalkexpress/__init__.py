@@ -65,10 +65,6 @@ class SynthDriver(BaseSynthDriver):
 			normalStep=20, largeStep=100,
 		),
 		BooleanDriverSetting(
-			"splitMultiCase", "Split mixed-case words",
-			defaultVal=True,
-		),
-		BooleanDriverSetting(
 			"inlineCommands", "Allow inline DECtalk commands in spoken text",
 			defaultVal=True,
 		),
@@ -95,7 +91,6 @@ class SynthDriver(BaseSynthDriver):
 		self._resetSliders()
 		self._periodPause = 0
 		self._commaPause = 0
-		self._splitMultiCase = True
 		self._inlineCommands = True
 		self._needPrefix = True
 		self._lastPrefix = 0.0
@@ -212,11 +207,9 @@ class SynthDriver(BaseSynthDriver):
 	def _prepareText(self, text):
 		text = _text.toAscii(text)
 		if self._inlineCommands:
-			text = _text.balanceBrackets(text)
+			text = _text.joinParams(_text.balanceBrackets(text))
 		else:
 			text = _text.stripCommands(text)
-		if self._splitMultiCase:
-			text = _text.splitMultiCase(text)
 		return text
 
 	@staticmethod
@@ -407,12 +400,6 @@ class SynthDriver(BaseSynthDriver):
 	def _set_commaPause(self, value):
 		self._commaPause = _clamp(int(value), *_params.COMMA_PAUSE_RANGE)
 		self._needPrefix = True
-
-	def _get_splitMultiCase(self):
-		return self._splitMultiCase
-
-	def _set_splitMultiCase(self, value):
-		self._splitMultiCase = bool(value)
 
 	def _get_inlineCommands(self):
 		return self._inlineCommands

@@ -1,3 +1,7 @@
+V1.1.7 (12/19/2026):
+The voice parameters f4, f5, b4, b5 and g1 to g5 now also work in inline commands in text read by NVDA.
+Removed the "Split mixed-case words" setting, as NVDA already does this itself.
+
 V1.1.6 (12/19/2026):
 Pressing Escape in the voice settings now also restores the pause settings.
 The voice settings are now shown correctly after changing to another synthesizer from NVDA's settings.
