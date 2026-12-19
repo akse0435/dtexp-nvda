@@ -35,16 +35,12 @@ TITLE = "DECtalk Express update"
 
 #: Held while a check or update runs, so they can't overlap.
 _busy = threading.Lock()
-#: Whether the startup check has run; reloading the plugins doesn't repeat it.
-_started = False
 
 
 def checkAtStartup():
 	"""Checks for an update soon after startup, if add-ons can be installed."""
-	global _started
-	if _started or globalVars.appArgs.secure or getattr(globalVars.appArgs, "launcher", False):
+	if globalVars.appArgs.secure or getattr(globalVars.appArgs, "launcher", False):
 		return
-	_started = True
 	timer = threading.Timer(STARTUP_DELAY, _startCheck, args=(False,))
 	timer.daemon = True
 	timer.start()
@@ -69,9 +65,9 @@ def _startCheck(manual):
 
 
 def _check(manual):
-	addon = addonHandler.getCodeAddon()
-	current = addon.manifest["version"]
 	try:
+		addon = addonHandler.getCodeAddon()
+		current = addon.manifest["version"]
 		release = _latestRelease(addon.name)
 	except Exception:
 		_busy.release()

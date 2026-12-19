@@ -1,3 +1,6 @@
+V1.1.4 (12/19/2026):
+Small fix to the update check.
+
 V1.1.3 (12/14/2026):
 The Val voice should now work properly.
 
