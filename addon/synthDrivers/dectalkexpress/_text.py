@@ -9,13 +9,12 @@ _CHAR_MAP = {
 	"\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'",
 	"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"',
 	"\u00ab": '"', "\u00bb": '"',
-	"\u2013": "-", "\u2015": "-", "\u2212": "-",
+	"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2015": "-", "\u2212": "-",
 	"\u2014": " - ",
 	"\u2022": "-",
 	"\u00b7": ".",
 	"\u2026": "...",
 	"\u00a0": " ", "\u2007": " ", "\u2009": " ", "\u202f": " ",
-	"\ufeff": "",
 	"\u00e6": "ae", "\u00c6": "AE",
 	"\u00f8": "oe", "\u00d8": "OE",
 	"\u00df": "ss",
@@ -27,11 +26,12 @@ _CHAR_MAP = {
 _CHAR_TABLE = str.maketrans(_CHAR_MAP)
 
 _CONTROL_RE = re.compile("[\x00-\x1f\x7f]+")
+_INVISIBLE_RE = re.compile("[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]+")
 
 
 def toAscii(text):
 	"""Fold `text` to printable ASCII; control characters become spaces."""
-	text = text.translate(_CHAR_TABLE)
+	text = unicodedata.normalize("NFC", _INVISIBLE_RE.sub("", text)).translate(_CHAR_TABLE)
 	folded = unicodedata.normalize("NFKD", text)
 	out = "".join(
 		ch if ord(ch) < 128 else ("" if unicodedata.combining(ch) else " ")

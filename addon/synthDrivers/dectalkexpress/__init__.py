@@ -311,6 +311,14 @@ class SynthDriver(BaseSynthDriver):
 			del self._availableVoices
 		self._needPrefix = True
 
+	def voiceEdited(self, name, old):
+		self._voice = _voicestore.CUSTOM_PREFIX + name
+		new = self._voiceParams()
+		for code in self._slider:
+			if self._slider[code] == old[code]:
+				self._slider[code] = new[code]
+		self.refreshVoices()
+
 	def _get_voice(self):
 		return self._voice
 

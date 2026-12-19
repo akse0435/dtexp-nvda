@@ -24,7 +24,7 @@ class VoiceStoreError(Exception):
 
 
 def _cleanBase(base):
-	return base if base in _params.VOICES else _params.DEFAULT_VOICE
+	return base if isinstance(base, str) and base in _params.VOICES else _params.DEFAULT_VOICE
 
 
 def _cleanParams(params, base):
@@ -36,7 +36,7 @@ def _cleanParams(params, base):
 	for code in _params.PARAM_CODES:
 		try:
 			value = int(params.get(code, defaults[code]))
-		except (TypeError, ValueError):
+		except (TypeError, ValueError, OverflowError):
 			value = defaults[code]
 		cleaned[code] = _params.clampParam(code, value)
 	return cleaned
@@ -46,9 +46,9 @@ def _cleanFt(value):
 	"""A file's spectral tilt (DECtalk Software only), kept for export; or None."""
 	try:
 		value = int(value)
-	except (TypeError, ValueError):
+	except (TypeError, ValueError, OverflowError):
 		return None
-	return value if 0 <= value <= 100 else None
+	return max(0, min(100, value))
 
 
 def _record(base, params, ft=None):
@@ -119,14 +119,14 @@ def exportDtv(name, path):
 		"base": rec["base"],
 		"params": params,
 	}
-	with open(path, "w", encoding="utf-8") as f:
+	with open(path, "w", encoding="utf-8", newline="\n") as f:
 		json.dump(doc, f, indent=2, sort_keys=True)
 
 
 def importDtv(path):
 	"""Import a .dtv file; returns the (possibly deduplicated) voice name."""
 	try:
-		with open(path, "r", encoding="utf-8-sig") as f:
+		with open(path, "r", encoding="utf-8-sig", errors="replace") as f:
 			doc = json.load(f)
 	except (OSError, ValueError) as e:
 		raise VoiceStoreError("could not read voice file: %s" % e)
@@ -134,11 +134,12 @@ def importDtv(path):
 		raise VoiceStoreError("not a DECtalk voice (.dtv) file")
 	try:
 		version = int(doc.get("version", 0))
-	except (TypeError, ValueError):
+	except (TypeError, ValueError, OverflowError):
 		version = 0
 	if version > DTV_VERSION:
 		raise VoiceStoreError("this voice file needs a newer version of the add-on")
-	name = str(doc.get("name", "")).strip() or "Imported voice"
+	name = doc.get("name")
+	name = (name.strip() if isinstance(name, str) else "") or "Imported voice"
 	base = _cleanBase(doc.get("base"))
 	rawParams = doc.get("params")
 	params = _cleanParams(rawParams, base)

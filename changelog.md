@@ -1,3 +1,8 @@
+V1.1.5 (12/19/2026):
+Changes to a custom voice you are currently using now take effect immediately, also if you rename it.
+Invisible characters, such as soft hyphens, no longer split words.
+Voices with characters such as ? and : in their names can now be exported.
+
 V1.1.4 (12/19/2026):
 Small fix to the update check.
 

@@ -5,6 +5,7 @@
 # config section and synth id. As NVDA starts, it also checks for a new
 # version of the add-on.
 
+import re
 import threading
 
 import globalPluginHandler
@@ -687,10 +688,19 @@ class VoiceManagerPanel(wx.Panel):
 		name = self._selectedName()
 		if not name:
 			return
+		synth = _activeExpress()
+		old = synth._voiceParams() if synth is not None else {}
 		dlg = VoiceEditorDialog(self, existing=name)
 		if dlg.ShowModal() == wx.ID_OK:
 			self._refresh(select=dlg.savedName)
 			self._syncSynth()
+			inUse = [_voicestore.CUSTOM_PREFIX + n for n in (name, dlg.savedName)]
+			if synth is not None and synth is _activeExpress() and synth.voice in inUse:
+				try:
+					synth.voiceEdited(dlg.savedName, old)
+					synth.saveSettings()
+				except Exception:
+					log.exception("DECtalk Express: could not change the voice in use")
 		dlg.Destroy()
 
 	def onDelete(self, evt):
@@ -720,7 +730,7 @@ class VoiceManagerPanel(wx.Panel):
 			return
 		with wx.FileDialog(
 			self, "Export DECtalk voice", wildcard="DECtalk voice (*.dtv)|*.dtv",
-			defaultFile=name + ".dtv", style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+			defaultFile=re.sub(r'[\\/:*?"<>|]', "_", name) + ".dtv", style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
 		) as fd:
 			if fd.ShowModal() != wx.ID_OK:
 				return
