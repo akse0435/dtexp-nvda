@@ -1,3 +1,7 @@
+V1.1.6 (12/19/2026):
+Pressing Escape in the voice settings now also restores the pause settings.
+The voice settings are now shown correctly after changing to another synthesizer from NVDA's settings.
+
 V1.1.5 (12/19/2026):
 Changes to a custom voice you are currently using now take effect immediately, also if you rename it.
 Invisible characters, such as soft hyphens, no longer split words.

@@ -5,6 +5,8 @@
 # would read "16 %". For these settings of this driver the panel gets a spin
 # box instead, where the value itself is typed.
 
+import weakref
+
 from logHandler import log
 
 SYNTH_NAME = "dectalkexpress"
@@ -49,9 +51,14 @@ def _makeSpinControl(panel, setting, storage):
 	# SetValue with the setting's value, which a spin box takes as well).
 	setattr(panel, "%sSlider" % setting.id, spin)
 
-	def apply(evt, spin=spin, storage=storage, settingId=setting.id):
+	storageRef = weakref.ref(storage)
+
+	def apply(evt, spin=spin, settingId=setting.id):
 		evt.Skip()
+		storage = storageRef()
 		try:
+			if storage is None or not spin.IsShownOnScreen():
+				return
 			value = int(spin.GetValue())
 		except Exception:
 			return
