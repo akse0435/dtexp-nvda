@@ -926,6 +926,8 @@ if SettingsPanel is not None:
 			self.findButton.Bind(wx.EVT_BUTTON, self.onFind)
 			self.testButton.Bind(wx.EVT_BUTTON, self.onTest)
 			self.refreshButton.Bind(wx.EVT_BUTTON, self.onRefresh)
+			self.autoCheckBox = helper.addItem(wx.CheckBox(self, label="&Automatically check for updates when NVDA starts"))
+			self.autoCheckBox.SetValue(_update.autoCheck())
 			self.updateButton = helper.addItem(wx.Button(self, label="Check for &updates..."))
 			self.updateButton.Bind(wx.EVT_BUTTON, lambda evt: _update.check())
 
@@ -1004,6 +1006,7 @@ if SettingsPanel is not None:
 			self.portList.SetFocus()
 
 		def onSave(self):
+			_update.setAutoCheck(self.autoCheckBox.GetValue())
 			port = self._selectedPort()
 			if not port:
 				return

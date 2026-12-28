@@ -1,8 +1,9 @@
 # Add-on updates: as NVDA starts, or from the button in the DECtalk Express
 # settings, looks for a newer version among the add-on's releases on GitHub
 # and installs it if the user wants it. The download is checked against the
-# SHA-256 GitHub gives for it. Modelled on the ElevenLabs TTS add-on's update
-# check.
+# SHA-256 GitHub gives for it. A version the user turns down is not offered at
+# startup again, and the check at startup can be turned off in the settings.
+# Modelled on the ElevenLabs TTS add-on's update check.
 
 import hashlib
 import importlib
@@ -34,6 +35,8 @@ RELEASE_URL = "https://api.github.com/repos/akse0435/dtexp-nvda/releases/latest"
 #: Seconds after NVDA starts before the check, so it doesn't hold back startup.
 STARTUP_DELAY = 10
 TITLE = "DECtalk Express update"
+#: In NVDA's configuration folder: whether to check at startup, and the version turned down.
+STATE_FILE = "dectalkExpressUpdate.json"
 #: How GitHub gives the SHA-256 of a release's file.
 _DIGEST = re.compile(r"sha256:([0-9a-f]{64})", re.IGNORECASE)
 
@@ -42,8 +45,8 @@ _busy = threading.Lock()
 
 
 def checkAtStartup():
-	"""Checks for an update soon after startup, if add-ons can be installed."""
-	if globalVars.appArgs.secure or getattr(globalVars.appArgs, "launcher", False):
+	"""Checks for an update soon after startup, if add-ons can be installed and the check is on."""
+	if globalVars.appArgs.secure or getattr(globalVars.appArgs, "launcher", False) or not autoCheck():
 		return
 	timer = threading.Timer(STARTUP_DELAY, _startCheck, args=(False,))
 	timer.daemon = True
@@ -56,6 +59,40 @@ def check():
 		ui.message("A check is already running")
 		return
 	ui.message("Checking for updates")
+
+
+def autoCheck():
+	"""Whether to check as NVDA starts."""
+	return _loadState().get("autoCheck") is not False
+
+
+def setAutoCheck(on):
+	if on != autoCheck():
+		_saveState("autoCheck", on)
+
+
+def _loadState():
+	try:
+		with open(os.path.join(globalVars.appArgs.configPath, STATE_FILE), "r", encoding="utf-8") as f:
+			state = json.load(f)
+	except (OSError, ValueError):
+		return {}
+	return state if isinstance(state, dict) else {}
+
+
+def _saveState(name, value):
+	state = _loadState()
+	if state.get(name) == value:
+		return
+	state[name] = value
+	path = os.path.join(globalVars.appArgs.configPath, STATE_FILE)
+	try:
+		# In one step, so a crash can't leave half a file.
+		with open(path + ".tmp", "w", encoding="utf-8") as f:
+			json.dump(state, f)
+		os.replace(path + ".tmp", path)
+	except OSError:
+		log.error("DECtalk Express: could not save %s" % path, exc_info=True)
 
 
 def _startCheck(manual):
@@ -88,6 +125,11 @@ def _check(manual):
 			current, release[0] if release else "none"))
 		if manual:
 			_speak("You have the newest version of the DECtalk Express add-on.")
+		return
+	if not manual and release[0] == _loadState().get("declined"):
+		# Turned down before; offered again only when the user asks.
+		_busy.release()
+		log.debug("DECtalk Express: no offer; version %s was turned down" % release[0])
 		return
 	wx.CallAfter(_offer, addon.name, release, current, manual)
 
@@ -131,6 +173,10 @@ def _offer(name, release, current, manual):
 		# _busy must not stay held, or no check could run until NVDA restarts.
 		log.error("DECtalk Express: could not offer version %s" % version, exc_info=True)
 		installed = update = False
+	else:
+		if not installed:
+			# Turned down, it isn't offered at startup again; a yes forgets that.
+			_saveState("declined", None if update else version)
 	if not update:
 		_busy.release()
 		if installed and manual:
