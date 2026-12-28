@@ -1,8 +1,10 @@
 # Add-on updates: as NVDA starts, or from the button in the DECtalk Express
 # settings, looks for a newer version among the add-on's releases on GitHub
-# and installs it if the user wants it. Modelled on the ElevenLabs TTS
-# add-on's update check.
+# and installs it if the user wants it. The download is checked against the
+# SHA-256 GitHub gives for it. Modelled on the ElevenLabs TTS add-on's update
+# check.
 
+import hashlib
 import importlib
 import json
 import os
@@ -32,6 +34,8 @@ RELEASE_URL = "https://api.github.com/repos/akse0435/dtexp-nvda/releases/latest"
 #: Seconds after NVDA starts before the check, so it doesn't hold back startup.
 STARTUP_DELAY = 10
 TITLE = "DECtalk Express update"
+#: How GitHub gives the SHA-256 of a release's file.
+_DIGEST = re.compile(r"sha256:([0-9a-f]{64})", re.IGNORECASE)
 
 #: Held while a check or update runs, so they can't overlap.
 _busy = threading.Lock()
@@ -85,11 +89,11 @@ def _check(manual):
 		if manual:
 			_speak("You have the newest version of the DECtalk Express add-on.")
 		return
-	wx.CallAfter(_offer, addon.name, release[0], release[1], current, manual)
+	wx.CallAfter(_offer, addon.name, release, current, manual)
 
 
 def _latestRelease(name):
-	"""(version, download URL) of the add-on in the latest release, or None."""
+	"""(version, download URL, SHA-256 or None) of the add-on in the latest release, or None."""
 	response = _download._open(RELEASE_URL)
 	try:
 		data = json.loads(response.read().decode("utf-8"))
@@ -100,7 +104,8 @@ def _latestRelease(name):
 	for asset in data.get("assets") or ():
 		match = pattern.fullmatch(asset.get("name") or "")
 		if match and asset.get("browser_download_url"):
-			return match.group(1), asset["browser_download_url"]
+			digest = _DIGEST.fullmatch(asset.get("digest") or "")
+			return match.group(1), asset["browser_download_url"], digest and digest.group(1).lower()
 	return None
 
 
@@ -113,22 +118,27 @@ def _versionKey(version):
 	return tuple(int(number) for number in re.findall(r"\d+", version))
 
 
-def _offer(name, version, url, current, manual):
+def _offer(name, release, current, manual):
 	"""Asks whether to update, and if so downloads it. On the main thread."""
-	if _isInstalled(name, version):
-		# Installed already, and waiting for NVDA to restart.
+	version = release[0]
+	try:
+		installed = _isInstalled(name, version)
+		update = not installed and _ask(
+			"Version %s of the DECtalk Express add-on is available. You have version %s. "
+			"Do you want to update now?" % (version, current)
+		)
+	except Exception:
+		# _busy must not stay held, or no check could run until NVDA restarts.
+		log.error("DECtalk Express: could not offer version %s" % version, exc_info=True)
+		installed = update = False
+	if not update:
 		_busy.release()
-		if manual:
+		if installed and manual:
+			# Installed already, and waiting for NVDA to restart.
 			_promptRestart()
 		return
-	if not _ask(
-		"Version %s of the DECtalk Express add-on is available. You have version %s. "
-		"Do you want to update now?" % (version, current)
-	):
-		_busy.release()
-		return
 	ui.message("Downloading the update")
-	thread = threading.Thread(target=_fetch, args=(name, version, url), name="DECtalkExpressUpdateDownload")
+	thread = threading.Thread(target=_fetch, args=(name,) + tuple(release), name="DECtalkExpressUpdateDownload")
 	thread.daemon = True
 	thread.start()
 
@@ -142,16 +152,22 @@ def _isInstalled(name, version):
 	)
 
 
-def _fetch(name, version, url):
+def _fetch(name, version, url, sha256):
 	handle, path = tempfile.mkstemp(prefix="%s-%s-" % (name, version), suffix=".nvda-addon")
 	os.close(handle)
 	try:
+		# Nothing is installed that can't be checked.
+		if not sha256:
+			raise ValueError("GitHub gives no SHA-256 for %s" % url)
 		response = _download._open(url)
 		try:
 			with open(path, "wb") as f:
 				shutil.copyfileobj(response, f)
 		finally:
 			response.close()
+		got = _fileSha256(path)
+		if got != sha256:
+			raise ValueError("SHA-256 is %s, expected %s" % (got, sha256))
 	except Exception:
 		log.error("DECtalk Express: could not download %s" % url, exc_info=True)
 		_remove(path)
@@ -159,6 +175,14 @@ def _fetch(name, version, url):
 		wx.CallAfter(_showError, "The update could not be downloaded. See the NVDA log for details.")
 		return
 	wx.CallAfter(_install, version, path)
+
+
+def _fileSha256(path):
+	digest = hashlib.sha256()
+	with open(path, "rb") as f:
+		for chunk in iter(lambda: f.read(65536), b""):
+			digest.update(chunk)
+	return digest.hexdigest()
 
 
 def _install(version, path):

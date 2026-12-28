@@ -1,3 +1,7 @@
+V1.1.8 (12/28/2026):
+A downloaded update is now checked against its SHA256 checksum from GitHub before it is installed.
+Fixed a rare case where the update check could stop working until NVDA was restarted.
+
 V1.1.7 (12/19/2026):
 The voice parameters f4, f5, b4, b5 and g1 to g5 now also work in inline commands in text read by NVDA.
 Removed the "Split mixed-case words" setting, as NVDA already does this itself.
