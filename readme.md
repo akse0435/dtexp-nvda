@@ -23,7 +23,7 @@ The following settings can be changed in the voice settings dialog:
 - **Pitch**: average pitch; 0 % is 50 Hz and 100 % is 350 Hz.
 - **Inflection**: pitch range; 0 % is 0 and 100 % is 250 % of normal.
 - **Sentence pause** and **Comma pause**: milliseconds added to the normal pause, typed in a spin box (470 ms after a period and 95 ms after a comma on the DECtalk Express).
-- **Allow inline DECtalk commands in spoken text**: DECtalk's own inline commands are passed to the unit. Unpaired square brackets are always removed.
+- **Allow inline DECtalk commands in spoken text**: DECtalk's own inline commands are passed to the unit. Unpaired square brackets are always removed. Off by default, so text on a web page or in a message can't control the unit.
 
 Choosing a voice sets pitch and inflection to that voice's own values, for example 24 % pitch for Paul (122 Hz).
 

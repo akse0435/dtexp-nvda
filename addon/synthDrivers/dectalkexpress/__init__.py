@@ -64,9 +64,11 @@ class SynthDriver(BaseSynthDriver):
 			minVal=_params.COMMA_PAUSE_RANGE[0], maxVal=_params.COMMA_PAUSE_RANGE[1],
 			normalStep=20, largeStep=100,
 		),
+		# Off unless the user turns it on: text on a web page or in a message
+		# is not to drive the unit.
 		BooleanDriverSetting(
 			"inlineCommands", "Allow inline DECtalk commands in spoken text",
-			defaultVal=True,
+			defaultVal=False,
 		),
 	)
 
@@ -91,7 +93,7 @@ class SynthDriver(BaseSynthDriver):
 		self._resetSliders()
 		self._periodPause = 0
 		self._commaPause = 0
-		self._inlineCommands = True
+		self._inlineCommands = False
 		self._needPrefix = True
 		self._lastPrefix = 0.0
 		self._pausesSent = False

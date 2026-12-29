@@ -1,3 +1,6 @@
+V1.1.10 (12/29/2026):
+"Allow inline DECtalk commands in spoken text" is now off by default.
+
 V1.1.9 (12/29/2026):
 If you answer No to an update, you are no longer asked again each time NVDA starts, until a newer version is released.
 The update check when NVDA starts can now be turned off.
